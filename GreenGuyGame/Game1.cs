@@ -1,6 +1,5 @@
 ﻿using System;
-using System.Data.Common;
-using System.IO.Compression;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -9,146 +8,73 @@ namespace GreenGuyGame;
 
 public class Game1 : Game
 {
-    private SpriteEffects _flipEffect = SpriteEffects.None;
-    float jumpForce = -12f;
-    float gravity = 0.5f;
-    float groundY;
-    float maxSpeed = 3.5f;
-
-    private Vector2 snelheid = Vector2.Zero;
-    private float acc = 0.2f;
-    private Vector2 positie = new Vector2(100, 0);
-    private int _frame = 0;
-    private int _totalFrames = 5;
-    private int _frameDelay = 5;
-    private int _teller = 0;
-
+    private Player player;
+    private Texture2D _pixel;
+    private List<Block> _blokken = new List<Block>();
     private GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
-    private Texture2D _texture;
-
-
-    int w;
-    int h;
+    private CollisionManager _collisionManager = new CollisionManager();
 
     public Game1()
     {
         _graphics = new GraphicsDeviceManager(this);
-        _graphics.ApplyChanges();
+        _graphics.PreferredBackBufferWidth = 1500;
+        _graphics.PreferredBackBufferHeight = 800;
 
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
-    }
 
+        Window.AllowUserResizing = false;
+    }
     protected override void LoadContent()
     {
         _spriteBatch = new SpriteBatch(GraphicsDevice);
-        _texture = Content.Load<Texture2D>("greenguy");
-        w = _texture.Width / 5;
-        h = _texture.Height / 2;
 
-        groundY = GraphicsDevice.Viewport.Height - h;
-        positie = new Vector2(100, groundY);
+        _pixel = new Texture2D(GraphicsDevice, 1, 1);
+        _pixel.SetData(new[] { Color.White });
+
+        Texture2D texture = Content.Load<Texture2D>("greenguy");
+        player = new Player(new Vector2(100, 0), texture);
+                _collisionManager.AddCollidable(player);
+        int ground = 800;
+        _blokken.Add(new Block(new Rectangle(200, ground - 60, 160, 60)));
+        _blokken.Add(new Block(new Rectangle(900, ground - 350, 160, 20)));
+        _blokken.Add(new Block(new Rectangle(1400, ground - 220, 160, 20)));
+        _blokken.Add(new Block(new Rectangle(1200, ground - 120, 160, 20)));
+        _blokken.Add(new Block(new Rectangle(500, ground - 400, 160, 20)));
+        foreach (var item in _blokken)
+        {
+            _collisionManager.AddCollidable(item);
+        }
     }
-        bool isGrounded = true;
-        bool movingHorizontally;
+
     protected override void Update(GameTime gameTime)
     {
-        if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed ||
-            Keyboard.GetState().IsKeyDown(Keys.Escape))
-            Exit();
+        if (Keyboard.GetState().IsKeyDown(Keys.Escape)) Exit();
 
-        KeyboardState keebState = Keyboard.GetState();
-        movingHorizontally= false;
-
-
-        if (keebState.IsKeyDown(Keys.Left))
-        {
-            snelheid.X -= acc;
-            movingHorizontally = true;
-            _flipEffect = SpriteEffects.FlipHorizontally;
-        }
-        else if (keebState.IsKeyDown(Keys.Right))
-        {
-            snelheid.X += acc;
-            movingHorizontally = true;
-            _flipEffect = SpriteEffects.None;
-
-        }
-        else
-        {
-            snelheid.X = 0f;
-        }
-
-        if (movingHorizontally)
-        {
-            _teller++;
-            if (_teller >= _frameDelay)
-            {
-                _teller = 0;
-                _frame++;
-
-                if (_frame >= _totalFrames)
-                {
-                    _frame = 0;
-                }
-            }
-        }
-        else
-        {
-            _frame = 0;
-            _teller = 0;
-        }
-
-        snelheid.X = MathHelper.Clamp(snelheid.X, -maxSpeed, maxSpeed);
-
-
-        //springen
-        if (keebState.IsKeyDown(Keys.Up) && isGrounded)
-        {
-            snelheid.Y = jumpForce;
-            isGrounded = false;
-        }
-
-        snelheid.Y += gravity;
-
-        positie += snelheid;
-
-
-        if (positie.Y >= groundY)
-        {
-            positie.Y = groundY;
-            snelheid.Y = 0f;
-            isGrounded = true;
-        }
-
-        positie.X = MathHelper.Clamp(positie.X, 0f, GraphicsDevice.Viewport.Width - w);
+        player.Update(Keyboard.GetState(),
+    GraphicsDevice.Viewport.Height, GraphicsDevice.Viewport.Width);
+                _collisionManager.Update();
 
         base.Update(gameTime);
     }
 
     protected override void Draw(GameTime gameTime)
     {
-
         GraphicsDevice.Clear(Color.CornflowerBlue);
-
-        Rectangle bron = new Rectangle(_frame * w,0, w, h);
-
         _spriteBatch.Begin();
-        _spriteBatch.Draw(
-            _texture,
-            positie,
-            bron,
-            Color.White,
-            0f,             // geen rotatie
-            Vector2.Zero,   // origin linkerbovenhoek
-            1f,             // schaal 1x
-            _flipEffect,    // hier wordt hij gespiegeld bij links lopen
-            0f              // layerDepth
-        );
+        foreach (Block blok in _blokken)
+            blok.Draw(_spriteBatch, _pixel);
+
+        player.Draw(_spriteBatch);
+
         _spriteBatch.End();
-
         base.Draw(gameTime);
-
     }
 }
+
+
+//class player implement IColladible
+//andere rechthoek ook
+//Collision manager alle colladibles checken
+//in game update checken
