@@ -14,12 +14,15 @@ public class Game1 : Game
     private GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
     private CollisionManager _collisionManager = new CollisionManager();
+    private int ground = 800;
 
     public Game1()
     {
-        _graphics = new GraphicsDeviceManager(this);
-        _graphics.PreferredBackBufferWidth = 1500;
-        _graphics.PreferredBackBufferHeight = 800;
+        _graphics = new GraphicsDeviceManager(this)
+        {
+            PreferredBackBufferWidth = 1500,
+            PreferredBackBufferHeight = ground
+        };
 
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
@@ -36,7 +39,6 @@ public class Game1 : Game
         Texture2D texture = Content.Load<Texture2D>("greenguy");
         player = new Player(new Vector2(100, 0), texture);
                 _collisionManager.AddCollidable(player);
-        int ground = 800;
         _blokken.Add(new Block(new Rectangle(200, ground - 60, 160, 60)));
         _blokken.Add(new Block(new Rectangle(900, ground - 350, 160, 20)));
         _blokken.Add(new Block(new Rectangle(1400, ground - 220, 160, 20)));
@@ -63,6 +65,7 @@ public class Game1 : Game
     {
         GraphicsDevice.Clear(Color.CornflowerBlue);
         _spriteBatch.Begin();
+        
         foreach (Block blok in _blokken)
             blok.Draw(_spriteBatch, _pixel);
 

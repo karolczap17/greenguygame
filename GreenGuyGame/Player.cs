@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -39,7 +40,7 @@ namespace GreenGuyGame
         }
 
         public Rectangle Hitbox =>
-            new Rectangle((int)positie.X + hitboxX, (int)positie.Y + hitboxY, hitboxW, hitboxH);
+            new Rectangle((int)Math.Round(positie.X) + hitboxX, (int)Math.Round(positie.Y) + hitboxY, hitboxW, hitboxH);
 
 
         public void Update(KeyboardState keys, int groundY, int screenWidth)
@@ -86,18 +87,16 @@ namespace GreenGuyGame
             }
             snelheid.Y += Gravity;
 
-            // X-collision
             positie.X += snelheid.X;
 
-            // Y-collision
             positie.Y += snelheid.Y;
             isGrounded = false;
-            
+
 
             // vloer
             if (positie.Y + hitboxY + hitboxH >= groundY)
             {
-                positie.Y = groundY - hitboxY - hitboxH;
+                positie.Y = groundY - hitboxH - hitboxY;
                 snelheid.Y = 0f;
                 isGrounded = true;
             }
@@ -115,17 +114,37 @@ namespace GreenGuyGame
 
         public void OnCollision(ICollidable other)
         {
-            
-            if (snelheid.Y > 0)
+            Rectangle player = Hitbox;
+            Rectangle entity = other.Hitbox;
+            Rectangle overlap = Rectangle.Intersect(player, entity);
+            if (overlap.IsEmpty) return;
+
+            if (overlap.Width < overlap.Height)
             {
-                positie.Y = other.Hitbox.Top - hitboxY - hitboxH;
-                isGrounded = true;
+                if (player.Center.X < entity.Center.X)
+                    positie.X -= overlap.Width;
+
+                else
+                    positie.X += overlap.Width;
+
+                snelheid.X = 0f;
             }
-            else if (snelheid.Y < 0)
+            else
             {
-                positie.Y = other.Hitbox.Bottom - hitboxY;
+                if (player.Center.Y < entity.Center.Y)
+                {
+                    positie.Y = entity.Top - hitboxY - hitboxH;
+                    if (snelheid.Y > 0)
+                        snelheid.Y = 0f;
+                    isGrounded = true;
+                }
+                else
+                {
+                    positie.Y = entity.Bottom - hitboxY;
+                    if (snelheid.Y < 0)
+                        snelheid.Y = 0f;
+                }
             }
-            snelheid.Y = 0;
         }
     }
 
