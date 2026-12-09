@@ -10,11 +10,16 @@ namespace GreenGuyGame
         {
             collidables.Add(o);
         }
+        public void RemoveCollidable(ICollidable c)
+        {
+            collidables.Remove(c);   // pas de veldnaam aan naar die van jou
+        }
         public void Update()
         {
             for (int i = 0; i < collidables.Count; i++)
             {
-                for (int j = i+1; j < collidables.Count; j++){
+                for (int j = i + 1; j < collidables.Count; j++)
+                {
                     if (collidables[i].Hitbox.Intersects(collidables[j].Hitbox))
                     {
                         collidables[i].OnCollision(collidables[j]);

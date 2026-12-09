@@ -8,13 +8,16 @@ namespace GreenGuyGame
 {
     public class Player : ICollidable
     {
+        private Texture2D _originalTexture;
+        private float _skinTimer;
+        private const float Scale = 0.3f;
         private Texture2D _texture;
         private Vector2 positie;
         private Vector2 snelheid = Vector2.Zero;
         private SpriteEffects _flip = SpriteEffects.None;
         private bool isGrounded;
 
-        private const float JumpForce = -15f;
+        private const float JumpForce = -20f;
         private const float Gravity = 0.7f;
         private const float Acc = 1.2f;
         private const float MaxSpeed = 8.5f;
@@ -25,26 +28,30 @@ namespace GreenGuyGame
 
         private int w, h;
         private int hitboxX, hitboxY, hitboxW, hitboxH;
+        Vector2 startPos;
 
         public Player(Vector2 startPositie, Texture2D texture)
         {
             positie = startPositie;
-            _texture = texture;
-            w = _texture.Width / 5;
-            h = _texture.Height / 2;
-
-            hitboxX = w / 4;
-            hitboxW = w / 2;
-            hitboxY = h / 6;
-            hitboxH = h - hitboxY;
+            startPos = startPositie;
+            _originalTexture = texture;
+            ChangeTexture(texture);
         }
-
         public Rectangle Hitbox =>
             new Rectangle((int)Math.Round(positie.X) + hitboxX, (int)Math.Round(positie.Y) + hitboxY, hitboxW, hitboxH);
 
 
-        public void Update(KeyboardState keys, int groundY, int screenWidth)
+        public void Update(KeyboardState keys, int groundY, int screenWidth, GameTime gameTime)
         {
+            if (_skinTimer > 0)
+            {
+                _skinTimer -= (float)gameTime.ElapsedGameTime.TotalSeconds;
+                if (_skinTimer <= 0)
+                {
+                    _skinTimer = 0;
+                    ChangeTexture(_originalTexture);
+                }
+            }
             // input
             bool moving = false;
             if (keys.IsKeyDown(Keys.Left))
@@ -109,11 +116,13 @@ namespace GreenGuyGame
         {
             Rectangle bron = new Rectangle(_frame * w, 0, w, h);
             spriteBatch.Draw(_texture, positie, bron, Color.White,
-                0f, Vector2.Zero, 1f, _flip, 0f);
+                0f, Vector2.Zero, Scale, _flip, 0f);
         }
 
         public void OnCollision(ICollidable other)
         {
+            if (other is Item) return;   // items zijn geen muur
+
             Rectangle player = Hitbox;
             Rectangle entity = other.Hitbox;
             Rectangle overlap = Rectangle.Intersect(player, entity);
@@ -145,6 +154,29 @@ namespace GreenGuyGame
                         snelheid.Y = 0f;
                 }
             }
+        }
+        public void goToStart()
+        {
+            positie = startPos;
+            snelheid = Vector2.Zero;
+            _skinTimer = 0;
+            ChangeTexture(_originalTexture);
+        }
+        public void ChangeTexture(Texture2D texture)
+        {
+            _texture = texture;
+            w = _texture.Width / 5;
+            h = _texture.Height / 2;
+
+            hitboxX = (int)(w / 4 * Scale);
+            hitboxW = (int)(w / 2 * Scale);
+            hitboxY = (int)(h / 6 * Scale);
+            hitboxH = (int)((h - h / 6) * Scale);
+        }
+        public void ApplyTemporarySkin(Texture2D skin, float seconds)
+        {
+            ChangeTexture(skin);
+            _skinTimer = seconds;
         }
     }
 

@@ -4,22 +4,16 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace GreenGuyGame
 {
-    public class Block : ICollidable
+    public abstract class Block : ICollidable
     {
         public Rectangle Hitbox { get; }
 
-        public Block(Rectangle hitbox)
+        protected Block(Rectangle hitbox)
         {
             Hitbox = hitbox;
         }
 
-        public void OnCollision(ICollidable other)
-        {
-
-        }
-        public void Draw(SpriteBatch spriteBatch, Texture2D pixel)
-        {
-            spriteBatch.Draw(pixel, Hitbox, Color.SaddleBrown);
-        }
+        public abstract void OnCollision(ICollidable other);
+        public abstract void Draw(SpriteBatch spriteBatch, Texture2D pixel);
     }
 }
