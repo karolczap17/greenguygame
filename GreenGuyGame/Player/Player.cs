@@ -21,10 +21,9 @@ namespace GreenGuyGame
         private const float Gravity = 0.7f;
         private const float Acc = 1.2f;
         private const float MaxSpeed = 8.5f;
+        public int CoinCount { get; private set; }
 
-        private int _frame, _teller;
-        private const int TotalFrames = 5;
-        private const int FrameDelay = 10;
+        private readonly IPlayerAnimation _animation = new PlayerAnimation();
 
         private int w, h;
         private int hitboxX, hitboxY, hitboxW, hitboxH;
@@ -41,7 +40,7 @@ namespace GreenGuyGame
             new Rectangle((int)Math.Round(positie.X) + hitboxX, (int)Math.Round(positie.Y) + hitboxY, hitboxW, hitboxH);
 
 
-        public void Update(KeyboardState keys, int groundY, int screenWidth, GameTime gameTime)
+        public void Update(PlayerInput input, int groundY, int screenWidth, GameTime gameTime)
         {
             if (_skinTimer > 0)
             {
@@ -54,13 +53,13 @@ namespace GreenGuyGame
             }
             // input
             bool moving = false;
-            if (keys.IsKeyDown(Keys.Left))
+            if (input.Horizontal < 0)
             {
                 snelheid.X -= Acc;
                 moving = true;
                 _flip = SpriteEffects.FlipHorizontally;
             }
-            else if (keys.IsKeyDown(Keys.Right))
+            else if (input.Horizontal > 0)
             {
                 snelheid.X += Acc;
                 moving = true;
@@ -71,23 +70,10 @@ namespace GreenGuyGame
             snelheid.X = MathHelper.Clamp(snelheid.X, -MaxSpeed, MaxSpeed);
 
             // animatie
-            if (moving)
-            {
-                _teller++;
-                if (_teller >= FrameDelay)
-                {
-                    _teller = 0;
-                    _frame = (_frame + 1) % TotalFrames;
-                }
-            }
-            else
-            {
-                _frame = 0;
-                _teller = 0;
-            }
+            _animation.Update(moving);
 
             // springen + zwaartekracht
-            if (keys.IsKeyDown(Keys.Up) && isGrounded)
+            if (input.JumpHeld && isGrounded)
             {
                 snelheid.Y = JumpForce;
                 isGrounded = false;
@@ -114,7 +100,7 @@ namespace GreenGuyGame
 
         public void Draw(SpriteBatch spriteBatch)
         {
-            Rectangle bron = new Rectangle(_frame * w, 0, w, h);
+            Rectangle bron = new Rectangle(_animation.CurrentFrame * w, 0, w, h);
             spriteBatch.Draw(_texture, positie, bron, Color.White,
                 0f, Vector2.Zero, Scale, _flip, 0f);
         }
@@ -177,6 +163,17 @@ namespace GreenGuyGame
         {
             ChangeTexture(skin);
             _skinTimer = seconds;
+        }
+        public void AddCoin()
+        {
+            CoinCount++;
+        }
+        public void EnterRoom(Vector2 spawn)
+        {
+            startPos = spawn;
+            positie = spawn;
+            snelheid = Vector2.Zero;
+            isGrounded = false;
         }
     }
 

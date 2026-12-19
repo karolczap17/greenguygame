@@ -8,71 +8,49 @@ namespace GreenGuyGame;
 
 public class Game1 : Game
 {
-    private List<Enemy> _enemies = new List<Enemy>();
-    private void CreateBlocks()
-    {
-        int tileSize = 100;
-
-        for (int l = 0; l < gameboard.GetLength(0); l++)
-        {
-            for (int c = 0; c < gameboard.GetLength(1); c++)
-            {
-                int type = gameboard[l, c];
-                Item item = ItemFactory.CreateItem(type,
-    new Rectangle(c * tileSize + 30, l * tileSize + 30, 40, 40),
-    _redTexture, _itemIcon);
-                if (item != null)
-                {
-                    _items.Add(item);
-                    _collisionManager.AddCollidable(item);
-                }
-
-                // enemy?
-                Enemy enemy = EnemyFactory.CreateEnemy(type, new Vector2(c * tileSize + 25, l * tileSize + 50));
-                if (enemy != null)
-                {
-                    _enemies.Add(enemy);
-                    _collisionManager.AddCollidable(enemy);
-                }
-
-                // blok?
-                Rectangle rect = new Rectangle(c * tileSize, l * tileSize, tileSize, tileSize);
-                Block blok = BlockFactory.CreateBlock(type, rect);
-                if (blok != null)
-                {
-                    _blokken.Add(blok);
-                    _collisionManager.AddCollidable(blok);
-                }
-            }
-        }
-    }
     private Player player;
     private Texture2D _pixel;
-    private List<Block> _blokken = new List<Block>();
+
     private GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
     private CollisionManager _collisionManager = new CollisionManager();
-    private Texture2D _redTexture;
-    private List<Item> _items = new List<Item>();
-    private Texture2D _itemIcon;
-
-
+    private readonly IInputReader _inputReader = new KeyboardReader();
+    private Texture2D _ringSkin;
+    private ScoreHud _scoreHud;
+    private Level _level;
     private int ground = 800;
-    int[,] gameboard = new int[,]
+    private readonly int[,] _firstRoom = new int[,]
     {
     { 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1 },
-    { 1,0,0,0,0,0,0,0,4,0,1,1,0,3,1 },
+    { 1,0,0,0,0,0,0,0,4,0,1,1,5,3,1 },
     { 1,0,1,1,1,0,0,1,1,0,0,3,0,0,1 },
     { 1,0,0,0,3,0,1,0,0,0,1,1,1,0,1 },
     { 1,1,1,0,1,1,1,0,1,0,0,0,3,0,1 },
-    { 1,0,0,0,0,0,0,0,1,1,1,0,1,1,1 },
-    { 1,0,1,1,1,0,2,2,0,0,3,0,0,0,0 },
+    { 1,5,0,0,0,0,0,0,1,1,1,0,1,1,1 },
+    { 1,0,1,1,1,0,2,2,0,0,3,0,0,5,6 },
     { 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1 }
     };
-
-
+    private readonly int[,] _secondRoom =
+    {
+    { 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1 },
+    { 1,0,0,0,0,0,0,0,0,0,0,0,0,0,1 },
+    { 1,0,0,0,0,0,0,0,0,0,0,0,0,0,1 },
+    { 1,0,0,0,0,0,0,0,0,0,0,0,0,0,1 },
+    { 1,0,0,0,5,0,0,0,0,0,5,0,0,0,1 },
+    { 1,0,0,1,1,1,0,0,0,1,1,1,0,0,1 },
+    { 1,0,0,0,0,0,3,0,0,0,0,0,3,0,1 },
+    { 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1 }
+};
+    private void LoadRoom(int[,] board, Vector2 spawn)
+    {
+        player.EnterRoom(spawn);
+        _collisionManager = new CollisionManager();
+        _collisionManager.AddCollidable(player);
+        _level = Level.Load(board, _ringSkin, _pixel, _collisionManager);
+    }
     public Game1()
     {
+
         _graphics = new GraphicsDeviceManager(this)
         {
             PreferredBackBufferWidth = 1500,
@@ -94,31 +72,38 @@ public class Game1 : Game
         Texture2D texture = Content.Load<Texture2D>("greenguy");
         player = new Player(new Vector2(110, 100), texture);
         _collisionManager.AddCollidable(player);
-        _redTexture = Content.Load<Texture2D>("redguy");
-        _itemIcon= _pixel;
-        // _itemIcon = Content.Load<Texture2D>("ring"); aanpassen wanneer ik foto vind
-        CreateBlocks();
+        _ringSkin = Content.Load<Texture2D>("redguy");
+        LoadRoom(_firstRoom, new Vector2(110, 100));
+        _scoreHud = new ScoreHud(Content.Load<SpriteFont>("ScoreFont"));
     }
 
     protected override void Update(GameTime gameTime)
     {
         if (Keyboard.GetState().IsKeyDown(Keys.Escape)) Exit();
 
-        player.Update(Keyboard.GetState(),
-            GraphicsDevice.Viewport.Height, GraphicsDevice.Viewport.Width, gameTime);
+        player.Update(
+    _inputReader.ReadInput(),
+    GraphicsDevice.Viewport.Height,
+    GraphicsDevice.Viewport.Width,
+    gameTime);
 
-        foreach (var enemy in _enemies)
-            enemy.Update(GraphicsDevice.Viewport.Width, _blokken);
+        foreach (var enemy in _level.Enemies)
+            enemy.Update(GraphicsDevice.Viewport.Width, _level.Blocks);
 
         _collisionManager.Update();
 
-        for (int i = _items.Count - 1; i >= 0; i--)
+        for (int i = _level.Items.Count - 1; i >= 0; i--)
         {
-            if (_items[i].IsCollected)
+            if (_level.Items[i].IsCollected)
             {
-                _collisionManager.RemoveCollidable(_items[i]);
-                _items.RemoveAt(i);
+                _collisionManager.RemoveCollidable(_level.Items[i]);
+                _level.Items.RemoveAt(i);
             }
+        }
+
+        if (!_level.ExitArea.IsEmpty && player.Hitbox.Intersects(_level.ExitArea))
+        {
+            LoadRoom(_secondRoom, new Vector2(110, 600));
         }
 
         base.Update(gameTime);
@@ -126,21 +111,25 @@ public class Game1 : Game
 
     protected override void Draw(GameTime gameTime)
     {
-        GraphicsDevice.Clear(Color.CornflowerBlue);
+        GraphicsDevice.Clear(Palette.Space);
         _spriteBatch.Begin();
 
-        foreach (var item in _items)
+        foreach (var item in _level.Items)
             item.Draw(_spriteBatch, _pixel);
 
-        foreach (Block blok in _blokken)
+        foreach (Block blok in _level.Blocks)
             blok.Draw(_spriteBatch, _pixel);
 
-        foreach (var enemy in _enemies)
+        foreach (var enemy in _level.Enemies)
             enemy.Draw(_spriteBatch, _pixel);
-
+        if (!_level.ExitArea.IsEmpty)
+        {
+            _spriteBatch.Draw(_pixel, _level.ExitArea, Color.DeepSkyBlue);
+        }
         player.Draw(_spriteBatch);
-
+        _scoreHud.Draw(_spriteBatch, _pixel, GraphicsDevice.Viewport, player.CoinCount);
         _spriteBatch.End();
+
         base.Draw(gameTime);
     }
 }

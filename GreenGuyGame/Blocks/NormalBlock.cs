@@ -9,7 +9,7 @@ public class NormalBlock : Block
     public NormalBlock(Rectangle hitbox) : base(hitbox) { }
     public override void Draw(SpriteBatch spriteBatch, Texture2D pixel)
     {
-        spriteBatch.Draw(pixel, Hitbox, Color.Cornsilk);
+        spriteBatch.Draw(pixel, Hitbox, Palette.Hull);
     }
 
     public override void OnCollision(ICollidable other)

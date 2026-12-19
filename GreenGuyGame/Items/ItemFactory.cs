@@ -10,8 +10,12 @@ public static class ItemFactory
     {
         switch (type)
         {
-            case 4: return new RedLanternRing(rect, skin, icon);
+            case 4:
+                return new RedLanternRing(rect, skin, icon);
+            case 5:
+                return new Coin(rect);
             default: return null;
+
         }
     }
 }

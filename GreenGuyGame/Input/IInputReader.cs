@@ -5,6 +5,6 @@ namespace GreenGuyGame
 {
     public interface IInputReader
     {
-    Vector2 ReadInput();
+        PlayerInput ReadInput();
     }
 }

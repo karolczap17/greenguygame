@@ -9,7 +9,7 @@ public class WalkingEnemy : Enemy
 
     public override void Draw(SpriteBatch spriteBatch, Texture2D pixel)
     {
-        spriteBatch.Draw(pixel, Hitbox, Color.Purple);
+        spriteBatch.Draw(pixel, Hitbox, Palette.Tie);
     }
 
 }

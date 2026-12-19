@@ -38,4 +38,7 @@
 /processorParam:TextureFormat=Color
 /processorParam:Version=3.8.6.1
 /build:redguy.png
-
+#begin ScoreFont.spritefont
+/importer:FontDescriptionImporter
+/processor:FontDescriptionProcessor
+/build:ScoreFont.spritefont

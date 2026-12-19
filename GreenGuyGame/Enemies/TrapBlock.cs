@@ -24,7 +24,7 @@ public class TrapBlock : Block
                 spikeWidth / 2,
                 spikeHeight);
 
-            spriteBatch.Draw(pixel, spike, Color.LightGray);
+            spriteBatch.Draw(pixel, spike, Palette.ImperialGreen);
         }
     }
 
