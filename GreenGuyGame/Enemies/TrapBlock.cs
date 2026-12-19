@@ -31,7 +31,7 @@ public class TrapBlock : Block
     public override void OnCollision(ICollidable other)
     {
        if(other is Player p)
-       p.goToStart();
+       p.GetHit();
     }
 }
 

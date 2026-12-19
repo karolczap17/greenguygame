@@ -14,10 +14,10 @@ public class Level
     public Rectangle ExitArea { get; private set; }
 
     public static Level Load(
-        int[,] tiles,
-        Texture2D ringSkin,
-        Texture2D itemIcon,
-        CollisionManager collisions)
+    int[,] tiles,
+    CollisionManager collisions,
+    EnemyFactory enemyFactory,
+    ItemFactory itemFactory)
     {
         Level level = new Level();
 
@@ -28,22 +28,22 @@ public class Level
                 int type = tiles[row, column];
                 int x = column * TileSize;
                 int y = row * TileSize;
-                
+
                 if (type == 6)
                 {
                     level.ExitArea = new Rectangle(x + 25, y + 10, 50, 90);
                     continue;
                 }
 
-                Item item = ItemFactory.CreateItem(
-                    type, new Rectangle(x + 30, y + 30, 40, 40), ringSkin, itemIcon);
+                Item item = itemFactory.CreateItem(
+    type, new Rectangle(x + 30, y + 30, 40, 40));
                 if (item != null)
                 {
                     level.Items.Add(item);
                     collisions.AddCollidable(item);
                 }
 
-                Enemy enemy = EnemyFactory.CreateEnemy(type, new Vector2(x + 25, y + 50));
+                Enemy enemy = enemyFactory.CreateEnemy(type, new Vector2(x + 25, y + 50));
                 if (enemy != null)
                 {
                     level.Enemies.Add(enemy);

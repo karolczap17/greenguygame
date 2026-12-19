@@ -8,16 +8,19 @@ namespace GreenGuyGame
     {
         public PlayerInput ReadInput()
         {
-           KeyboardState keys = Keyboard.GetState();
+            KeyboardState keys = Keyboard.GetState();
 
-        int horizontal = 0;
-        if (keys.IsKeyDown(Keys.Left))
-            horizontal = -1;
-        else if (keys.IsKeyDown(Keys.Right))
-            horizontal = 1;
+            int horizontal = 0;
+            if (keys.IsKeyDown(Keys.Left))
+                horizontal = -1;
+            else if (keys.IsKeyDown(Keys.Right))
+                horizontal = 1;
 
-        return new PlayerInput(horizontal, keys.IsKeyDown(Keys.Up));
+            return new PlayerInput(
+     horizontal,
+     keys.IsKeyDown(Keys.Up),
+     keys.IsKeyDown(Keys.Space),
+     keys.IsKeyDown(Keys.Down));
         }
     }
 }
-
